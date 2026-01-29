@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Tempahan Makmal Komputer FKM </title>
+<style>
+body{font-family:Arial;background:#f4f6fb;padding:20px}
+.container{max-width:900px;margin:auto;background:white;padding:25px;border-radius:12px;box-shadow:0 0 10px rgba(0,0,0,0.1)}
+h2{text-align:center}
+input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #ccc}
+button{background:#2563eb;color:white;font-weight:bold;border:none;cursor:pointer}
+button:hover{background:#1e40af}
+#calendar{margin-top:20px}
+</style>
+
+<!-- FullCalendar CDN -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+<h2>Tempahan Makmal Komputer</h2>
+<form id="form">
+<input name="NamaPenuh" placeholder="Nama Penuh Pelajar" required>
+<input name="NoPelajar" placeholder="No Pelajar" required>
+<input name="NoTelefon" placeholder="No Telefon" required>
+<input name="Tujuan" placeholder="Tujuan Penggunaan">
+<input name="Pensyarah" placeholder="Nama Pensyarah / Penyelia Projek">
+<input name="KodSubjek" placeholder="Kod Subjek">
+<select name="Makmal" required>
+<option value="">Pilih Makmal</option>
+<option value="Makmal 2A">Makmal 2A</option>
+<option value="Makmal 2B">Makmal 2B</option>
+<option value="Makmal 3A">Makmal 3A</option>
+<option value="Makmal 3B">Makmal 3B</option>
+<option value="Makmal 4A">Makmal 4A</option>
+<option value="Makmal 4B">Makmal 4B</option>
+<option value="Makmal 5A">Makmal 5A</option>
+<option value="Makmal 5B">Makmal 5B</option>
+  
+</select>
+<input name="Perisian" placeholder="Perisian Digunakan">
+<input name="NoMeja" placeholder="No Meja / Komputer">
+<label>Tarikh Mula Penggunaan</label>
+<input type="date" name="TarikhMula" required>
+<label>Tarikh Akhir Penggunaan</label>
+<input type="date" name="TarikhAkhir">
+<input name="Masa" placeholder="Contoh: 10:00-12:00" required>
+<button type="submit">Hantar Tempahan</button>
+</form>
+<p id="status"></p>
+
+<!-- 📅 Professional Calendar View -->
+<hr>
+<h2 style="text-align:center">Kalendar Tempahan Makmal</h2>
+<div id="calendar"></div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<hr>
+<h2 style="text-align:center">Admin Dashboard</h2>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+  <input id="searchInput" placeholder="Cari nama / no pelajar / makmal" style="flex:1">
+  <select id="filterMakmal">
+    <option value="">Semua Makmal</option>
+    <option>Makmal 2A</option><option>Makmal 2B</option><option>Makmal 3A</option><option>Makmal 3B</option>
+    <option>Makmal 4A</option><option>Makmal 4B</option><option>Makmal 5A</option><option>Makmal 5B</option>
+  </select>
+</div>
+
+<div style="overflow-x:auto">
+<table border="1" width="100%" cellpadding="6" style="border-collapse:collapse;font-size:13px">
+<thead style="background:#2563eb;color:white">
+<tr>
+<th>Nama</th><th>No Pelajar</th><th>Makmal</th><th>No PC</th><th>Tarikh</th><th>Masa</th><th>Status</th><th>Tindakan</th>
+</tr>
+</thead>
+<tbody id="adminTable"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+const form = document.getElementById('form');
+const status = document.getElementById('status');
+
+form.addEventListener('submit', async function(e){
+  e.preventDefault();
+  status.innerText = 'Sedang hantar data...';
+
+  const data = new FormData(form);
+  const params = new URLSearchParams(data);
+
+  // 🔁 GANTIKAN DENGAN URL WEB APP KAU
+  const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxL3nuCw9dmKKS2ooxpx_sAfWXMsdXaASdYfq8KfNsqam5A4X3nn3eUeJSTJW-5zWJx/exec";
+
+  try{
+    const res = await fetch(WEBAPP_URL + "?" + params.toString());
+    const text = await res.text();
+    status.innerText = text;
+    if(text.includes('✅')) form.reset();
+  }catch(err){
+    status.innerText = '❌ Gagal hantar data';
+  }
+});
+
+// ====== PROFESSIONAL CALENDAR (FullCalendar) ======
+document.addEventListener('DOMContentLoaded', async function() {
+  const calendarEl = document.getElementById('calendar');
+
+  const res = await fetch("https://script.google.com/macros/s/AKfycbxL3nuCw9dmKKS2ooxpx_sAfWXMsdXaASdYfq8KfNsqam5A4X3nn3eUeJSTJW-5zWJx/exec?action=read");
+  const data = await res.json();
+
+  const events = data.map(row => {
+    const tarikh = row[10];
+    const masa = row[12];
+    const makmal = row[7];
+    const nama = row[1];
+
+    let start = tarikh + 'T' + masa.split('-')[0];
+    let end   = tarikh + 'T' + masa.split('-')[1];
+
+    return {
+      title: `${makmal} - ${nama}`,
+      start: start,
+      end: end,
+      extendedProps: {
+        makmal: makmal,
+        nama: nama,
+        masa: masa
+      }
+    };
+  });
+
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    initialView: 'dayGridMonth',
+    height: 'auto',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay'
+    },
+    events: events,
+    eventClick: function(info) {
+      alert(
+        'Nama: ' + info.event.extendedProps.nama + '
+' +
+        'Makmal: ' + info.event.extendedProps.makmal + '
+' +
+        'Masa: ' + info.event.extendedProps.masa
+      );
+    }
+  });
+
+  calendar.render();
+
+  // ===== LOAD ADMIN DASHBOARD =====
+  loadAdminDashboard(data);
+
+});
+
+// ================= ADMIN DASHBOARD SCRIPT =================
+function loadAdminDashboard(data){
+  const table = document.getElementById('adminTable');
+  const searchInput = document.getElementById('searchInput');
+  const filterMakmal = document.getElementById('filterMakmal');
+
+  function render(rows){
+    table.innerHTML = "";
+    rows.forEach((row,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row[1]}</td>
+        <td>${row[2]}</td>
+        <td>${row[7]}</td>
+        <td>${row[9]}</td>
+        <td>${row[10]}</td>
+        <td>${row[12]}</td>
+        <td><span style="color:green;font-weight:bold">ACTIVE</span></td>
+        <td>
+          <button onclick="deleteRow(${i+1})" style="background:#dc2626">Delete</button>
+        </td>
+      `;
+      table.appendChild(tr);
+    });
+  }
+
+  render(data);
+
+  searchInput.oninput = ()=>{
+    const q = searchInput.value.toLowerCase();
+    const filtered = data.filter(r=>
+      r[1].toLowerCase().includes(q) ||
+      r[2].toLowerCase().includes(q) ||
+      r[7].toLowerCase().includes(q)
+    );
+    render(filtered);
+  }
+
+  filterMakmal.onchange = ()=>{
+    const m = filterMakmal.value;
+    const filtered = m ? data.filter(r=>r[7]==m) : data;
+    render(filtered);
+  }
+}
+
+// ===== DELETE ROW (ADMIN) =====
+async function deleteRow(index){
+  if(!confirm('Padam tempahan ini?')) return;
+  const url = "https://script.google.com/macros/s/AKfycbxL3nuCw9dmKKS2ooxpx_sAfWXMsdXaASdYfq8KfNsqam5A4X3nn3eUeJSTJW-5zWJx/exec?action=delete&row="+index;
+  await fetch(url);
+  alert('Dipadam. Refresh page');
+}
+</script>
+</body>
+</html>
